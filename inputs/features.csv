@@ -1,0 +1,79 @@
+Key;Value;Info;Code;Weight
+amenity;clinic;Abortion Related;ABO;1
+amenity;social_facility;Abortion Related;ABO;1
+amenity;hospital;Abortion Related;ABO;1
+aeroway;aerodrome;Airports & Aircraft;AIR;1
+aeroway;apron;Airports & Aircraft;AIR;1
+aeroway;terminal;Airports & Aircraft;AIR;1
+aeroway;hangar;Airports & Aircraft;AIR;1
+building;commercial;Business;BUS;1
+building;industrial;Business;BUS;1
+building;office;Business;BUS;1
+building;supermarket;Business;BUS;1
+office;company;Business;BUS;1
+office;consulting;Business;BUS;1
+office;financial;Business;BUS;1
+amenity;college;Educational institutions;EDU;1
+amenity;school;Educational institutions;EDU;1
+amenity;university;Educational institutions;EDU;1
+landuse;education;Educational institutions;EDU;1
+building;college;Educational institutions;EDU;1
+building;school;Educational institutions;EDU;1
+building;university;Educational institutions;EDU;1
+man_made;water_works;Food or Water Supply;FWS;1
+man_made;waterwaster_plant;Food or Water Supply;FWS;1
+man_made;pumping_station;Food or Water Supply;FWS;1
+water;wastewater;Food or Water Supply;FWS;1
+office;diplomatic;Government (Diplomatic);GOV;1
+office;government;Government (General);GOV;1
+building;government;Government (General);GOV;1
+amenity;courthouse;Government (General);GOV;1
+amenity;studio;Journalists & Media;MED;1
+leisure;marina;Maritime;MAR;1
+waterway;dock;Maritime;MAR;1
+landuse;port;Maritime;MAR;1
+building;barracks;Military;MIL;1
+building;bunker;Military;MIL;1
+building;military;Military;MIL;1
+landuse;military;Military;MIL;1
+military;base;Military;MIL;1
+military;barracks;Military;MIL;1
+military;checkpoint;Military;MIL;1
+military;office;Military;MIL;1
+amenity;police;Police;POL;1
+amenity;prison;Police;POL;1
+landuse;retail;Private Citizens & Property;PCP;1
+building;retail;Private Citizens & Property;PCP;1
+building;cathedral;Religious Figures/Institutions;REL;1
+building;chapel;Religious Figures/Institutions;REL;1
+building;church;Religious Figures/Institutions;REL;1
+building;religious;Religious Figures/Institutions;REL;1
+building;monastery;Religious Figures/Institutions;REL;1
+building;mosque;Religious Figures/Institutions;REL;1
+building;synagogue;Religious Figures/Institutions;REL;1
+building;temple;Religious Figures/Institutions;REL;1
+landuse;religious;Religious Figures/Institutions;REL;1
+office;religion;Religious Figures/Institutions;REL;1
+amenity;monastery;Religious Figures/Institutions;REL;1
+amenity;place_of_worship;Religious Figures/Institutions;REL;1
+man_made;communications_tower;Telecommunication;TEL;1
+public_transport;platform;Transportation;TRA;1
+public_transport;station;Transportation;TRA;1
+public_transport;stop_area;Transportation;TRA;1
+railway;subway_entrance;Transportation;TRA;1
+building;train_station;Transportation;TRA;1
+building;transportation;Transportation;TRA;1
+man_made;bridge;Transportation;TRA;1
+bridge;yes;Transportation;TRA;1
+amenity;bus_station;Transportation;TRA;1
+railway;tram_stop;Transportation;TRA;1
+power;generator;Utilities;UTI;1
+power;converter;Utilities;UTI;1
+power;plant;Utilities;UTI;1
+power;substation;Utilities;UTI;1
+power;switch;Utilities;UTI;1
+power;tower;Utilities;UTI;1
+power;transformer;Utilities;UTI;1
+power;terminal;Utilities;UTI;1
+power;compensator;Utilities;UTI;1
+man_made;gasometer;Utilities;UTI;1

@@ -1,0 +1,13 @@
+Country,Nom_FR,Name,RELATION_ID,ID,NODE_ID,Continent,squared
+SPA,Palma,Palma,1,341321,0,Europe,0
+SPA,Bilbao,Bilbao,1,339549,0,Europe,0
+SPA,Vitoria,Vitoria,1,344337,0,Europe,0
+SPA,Gerona,Gerona,1,343535,0,Europe,0
+SPA,Castellon,Castellon,1,344858,0,Europe,0
+SPA,Santander,Santander,1,340797,0,Europe,0
+SPA,Zaragoza,Zaragoza,1,345740,0,Europe,0
+IRL,Limerick,Limerick,1,14043380,0,Europe,0
+IRL,Wexford,Wexford,1,14579923,0,Europe,0
+FRA,Paris,Paris,1,7444,0,Europe,0
+USA,Manhattan,Manhattan,1,8398124,0,North America,0
+SPA,Madrid,Madrid,1,5326784,0,Europe,0
