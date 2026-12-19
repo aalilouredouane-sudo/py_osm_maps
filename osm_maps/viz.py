@@ -54,8 +54,9 @@ def new_map(geom: BaseGeometry) -> folium.Map:
     """Folium map fitted on `geom`, with an OpenStreetMap basemap (as leaflet::addTiles in R)
     and a light grey alternative in the layer control."""
     m = folium.Map(tiles=None, prefer_canvas=True, control_scale=True)
-    for name, url, attr in BASEMAPS:
-        folium.TileLayer(tiles=url, attr=attr, name=name, overlay=False, control=True, max_zoom=19).add_to(m)
+    for i, (name, url, attr) in enumerate(BASEMAPS):  # first basemap shown, the others selectable
+        folium.TileLayer(tiles=url, attr=attr, name=name, overlay=False, control=True, max_zoom=19,
+                         show=i == 0).add_to(m)
     xmin, ymin, xmax, ymax = geom.bounds
     m.fit_bounds([[ymin, xmin], [ymax, xmax]])
     return m
@@ -119,6 +120,22 @@ def _overlay(m, inner: str, css: str) -> None:
     style = ("position:fixed;z-index:9999;background:#fff;color:#191919;border-radius:6px;"
              "box-shadow:0 1px 4px rgba(0,0,0,.3);font:12px -apple-system,Segoe UI,Roboto,sans-serif;")
     m.get_root().html.add_child(folium.Element(f'<div style="{style}{css}">{inner}</div>'))
+
+
+def scale_legend_html(cmap: cm.StepColormap, title: str) -> str:
+    """Step legend (one swatch per class with its value range): readable even when the quantile
+    breaks are very close to each other, unlike the default branca colour bar."""
+    idx = list(cmap.index)
+    rows = "".join(
+        f'<div style="display:flex;align-items:center;gap:6px;margin:1px 0">'
+        f'<span style="width:14px;height:12px;border-radius:2px;background:{cmap.rgb_hex_str((lo + hi) / 2)};'
+        f'display:inline-block"></span>{lo:.3g} to {hi:.3g}</div>'
+        for lo, hi in zip(idx[:-1], idx[1:]))
+    return f"<b>{html.escape(title)}</b>{rows}"
+
+
+def add_scale_legend(m, cmap: cm.StepColormap, title: str) -> None:
+    _overlay(m, scale_legend_html(cmap, title), "bottom:28px;right:12px;padding:8px 10px;")
 
 
 def add_legend(m, items: list[tuple[str, str]], title: str = "") -> None:
@@ -233,7 +250,7 @@ def weighted_map_html(wm, bm, path: Path) -> None:
     grid["detail"] = ["<br>".join(f"{c[len(WEIGHT_PREFIX):]}: {v:.4g}" for c, v in zip(w_cols, vals) if v > 0)
                       or "no feature" for vals in grid[w_cols].to_numpy()]
 
-    cmap = quantile_colormap(grid[TOTAL_COL].to_numpy(), "Total weight (quantiles of the cells > 0)")
+    cmap = quantile_colormap(grid[TOTAL_COL].to_numpy(), "Total weight")
     folium.GeoJson(
         cells_geojson(grid, [TOTAL_COL, "detail"], dlon, dlat), name="Total weight",
         style_function=lambda f: {
@@ -241,7 +258,7 @@ def weighted_map_html(wm, bm, path: Path) -> None:
             "fillOpacity": 0.75 if f["properties"][TOTAL_COL] > 0 else 0.15, "color": "#ffffff", "weight": 0.3},
         tooltip=folium.GeoJsonTooltip([TOTAL_COL, "detail"], aliases=["Total weight", "Detail"], localize=True),
     ).add_to(m)
-    cmap.add_to(m)
+    add_scale_legend(m, cmap, "Total weight (quantile classes)")
 
     hot = grid[grid[TOTAL_COL] > 0]
     if not hot.empty:

@@ -16,7 +16,7 @@ from streamlit_folium import st_folium
 
 from osm_maps.base_map import load_base_map
 from osm_maps.config import CITY_EDGE, TOTAL_COL, WEIGHT_PREFIX
-from osm_maps.viz import add_geometry, cells_geojson, grid_steps, new_map, quantile_colormap
+from osm_maps.viz import add_geometry, cells_geojson, grid_steps, new_map, quantile_colormap, scale_legend_html
 from osm_maps.weighted_map import load_feature_table
 
 ROOT = Path(__file__).parent
@@ -66,9 +66,13 @@ if not hot.empty:
                                   "color": "#fff", "weight": 0.3},
         tooltip=folium.GeoJsonTooltip(["SCORE"], aliases=["Score"]),
     ).add_to(m)
-    cmap.add_to(m)
 folium.LayerControl(collapsed=True).add_to(m)
-st_folium(m, height=620, use_container_width=True, returned_objects=[])
+map_col, legend_col = st.columns([5, 1])
+with map_col:
+    st_folium(m, height=620, use_container_width=True, returned_objects=[])
+with legend_col:
+    if not hot.empty:
+        st.markdown(scale_legend_html(cmap, "Score (quantile classes)"), unsafe_allow_html=True)
 
 left, right = st.columns(2)
 with left:

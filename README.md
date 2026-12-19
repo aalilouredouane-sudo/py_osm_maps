@@ -21,6 +21,8 @@ py_osm_maps/
 │   ├── cities.csv           # city -> OSM relation id of its boundary (Referentiel_villes_osm.csv in R)
 │   ├── features.csv         # Key;Value;Info;Code;Weight (FeatureTerror.csv in R)
 │   └── r_true_maps/         # grids produced by the R code, used for the parity check
+├── docs/
+│   └── images/              # screenshots used in this README
 ├── tests/
 │   └── test_osm_maps.py     # unit and offline end-to-end tests (unittest)
 └── osm_maps/                # computation package
@@ -94,7 +96,8 @@ The run stops with an explicit error when: `cities` is empty; a city is not in `
    | `<City>_weighted_3d.html` | Optional 3D columns (`viz_3d=True`). |
    | `report.html` (in `output_dir`) | Optional multi-city report (`report=True`). |
 
-5. **Optional Streamlit app**: `pip install streamlit streamlit-folium`, then `streamlit run app.py`. Pick a city, switch codes on/off and change their weights; the map and the top grid points update.
+   Each output is explained, with a screenshot, in [How to read the outputs](#how-to-read-the-outputs).
+5. **Optional Streamlit app**: `pip install streamlit streamlit-folium`, then `streamlit run app.py`. Pick a city, switch codes on/off and change their weights; the map and the top grid points update (see [Streamlit app](#streamlit-app-apppy)).
 6. **Check the results**:
    - parity with R on Palma: 3,453 common grid points out of 3,464 (Python) / 3,458 (R), Jaccard 0.995; the differences come from OSM edits since the R run;
    - open `_diagnostics.html`: a high share of dropped objects is expected (the query covers the whole bbox, e.g. New Jersey and Brooklyn for Manhattan);
@@ -104,6 +107,118 @@ The run stops with an explicit error when: `cities` is empty; a city is not in `
    - the R CSV format (read and write);
    - weights: allocation proportional to area and summing to `Weight`, points inside polygons dropped, overlaps merged, commercial centre window, R-style rounding of the `WEIGHT` string;
    - end to end: park and river excluded from the grid, grid inside the city, distant feature dropped, all files and maps written, OpenStreetMap basemap used.
+
+---
+
+## How to read the outputs
+
+The screenshots below come from the Paris, Manhattan and Palma runs. All interactive maps (`.html`) open in any web browser, need an internet connection for the background map, and share the same controls:
+
+- **zoom** with the `+` / `−` buttons (top left) or the mouse wheel; **scale bar** at the bottom left;
+- **layer menu** (stacked-sheets icon, top right): pick the background map (*OpenStreetMap* by default, or *Light grey (Esri)*, which makes the coloured cells easier to read) and switch each data layer on or off;
+- **title box** (top left): city, number of grid points, grid step;
+- **legend** (bottom left or bottom right): what each colour means.
+
+### Grid: what one point means
+
+Each grid point stands for a square cell of `step_m` × `step_m` (200 m × 200 m by default) centred on it. A point exists only if its centre is inside the city boundary and outside the excluded parks and water. The number of points × 0.04 km² is roughly the "modelled" area of the city.
+
+### Weights: what the numbers mean
+
+For one feature code, every OSM object (school, church, station…) gives its weight to the **nearest grid point**, in proportion to its area: `object area / total area of the code in the city × Weight`. An isolated point (an object mapped as a single node) counts for the average area of the polygons of the code. Hence:
+
+- **the weights of one code sum to its `Weight` over the city** (1 by default). `W_EDU = 0.02` at a point means "2 % of all the school area of the city is attached to this cell";
+- `W_TOTAL` is the sum over all codes: with 15 codes of weight 1, the grid sums to about 15 (less if a code found nothing, e.g. TEL);
+- weights are **relative within a city**: a cell at 0.05 in Paris and a cell at 0.05 in Palma are not comparable, because each city is normalised on its own;
+- a large object (an airport, a university campus) gives all its weight to **one** grid point, the nearest to its centroid: isolated very high values (e.g. 0.8 in Paris, the top of the report) are often one large site.
+
+### `<City>_base.png`: static map of the grid
+
+![Static base map of Paris](docs/images/base_png.jpg)
+
+- **grey**: inside the city boundary; **green**: parks and green areas excluded from the grid; **blue**: water excluded from the grid (lakes, rivers buffered by 50 m, canals by 20 m); **black dots**: grid points;
+- check that big parks (here the Bois de Boulogne and the Bois de Vincennes) and rivers (the Seine, the canals) have no grid points, and that the dots cover the built-up area evenly;
+- the map is framed on the parts of the city that hold the grid: a remote island of the municipality (e.g. Cabrera for Palma) is left out of the frame, not out of the grid.
+
+### `<City>_base.html`: interactive grid
+
+![Interactive base map of Paris](docs/images/base_html.jpg)
+
+Same layers as the PNG, on top of a real map: zoom in to check a park edge or a river bank street by street. Layers *City*, *Parks / green areas*, *Water* and *Grid* can be switched off in the layer menu.
+
+### `<City>_weighted.html`: weighted map
+
+![Weighted map of Paris](docs/images/weighted_html.jpg)
+
+- **Total weight** layer (shown by default): one square per grid cell, coloured by `W_TOTAL`. The colour classes are **quantiles** of the cells with a weight > 0 (7 classes, each holding about one seventh of the cells), from light blue (lowest) to dark blue (highest); the legend at the bottom right gives the value range of each class. Quantiles are used because weights are very skewed: with a linear scale almost every cell would be light blue. Cells with a weight of 0 are almost transparent.
+- **hover a cell**: tooltip with its total weight and the weight of every code at that cell (e.g. `EDU: 0.0021, REL: 0.0008`).
+- **layer menu**:
+  - *Heatmap*: smooth density of the total weight, to spot hot areas at a glance;
+  - *`<code>: <info> (<n> cells)`*: one layer per code, only the cells that code hits, with its own quantile colours. Switch **Total weight** off and one code on to read a single feature (e.g. where the schools are);
+  - *OSM objects `<code>`*: the OSM polygons and points kept for that code, to see what is behind a cell.
+- with all codes, most cells have some weight (97 % in Paris): the total map shows where weight **concentrates**; the per-code layers show **what** it is made of.
+
+### `<City>_diagnostics.html`: what was kept and dropped
+
+![Diagnostics of Paris](docs/images/diagnostics_html.jpg)
+
+- **Summary per feature** panel (click its title to fold it), one row per code:
+
+  | Column | Meaning |
+  |---|---|
+  | `osm_objects` | OSM objects returned by Overpass for the code, in the city bbox. |
+  | `dropped_too_far` | Objects whose nearest grid point is further than √2 × `step_m` (283 m): outside the city, or deep inside a park, water, or a neighbouring city. |
+  | `polygons_kept`, `points_kept` | Objects that receive a weight; points inside a polygon are not counted twice. |
+  | `grid_points_hit` | Grid points with a weight > 0 for that code. |
+  | `seconds` | Time spent on the code (Overpass + computation; ~0 when the answer is cached). |
+
+- **map**: **blue** = kept objects, **orange** = dropped objects; the first code is shown, the others are in the layer menu. Dropped objects should lie outside the city or in excluded zones; a dropped object in the middle of the grid would point to a problem.
+- **PCP layers**: *PCP commercial centres* (blue, kept) vs *PCP other retail* (orange, not commercial centres: less than `pcp_area_min_m2` of retail in their 3×3-point window).
+- a high share of dropped objects is normal: the query covers the whole bbox (e.g. Paris' inner suburbs, or New Jersey for Manhattan). A code with `osm_objects = 0` (TEL here) is simply not mapped in OSM for that city.
+
+### `<City>_parity.html`: comparison with the R grid
+
+![Parity map of Palma](docs/images/parity_html.jpg)
+
+Only produced when `inputs/r_true_maps/<City>.csv` exists. The panel gives the number of points of each grid, the points in common (same position within 1 m), the points only in Python (**blue**) or only in R (**orange**), and the **Jaccard index** = common / (all distinct points): 1 means identical grids. For Palma, 0.995: 11 + 5 points differ out of ~3,460, at a few places around the city and on a Cabrera islet, most likely where OSM was edited since the R run. Zoom on a coloured point to see which park or water edge moved.
+
+### `<City>_weighted_3d.html`: 3D view (optional)
+
+![3D weighted map of Paris](docs/images/weighted_3d.jpg)
+
+One column per grid point with a weight > 0. **Height** = square root of `W_TOTAL / max` (the square root keeps small values visible), **colour** = rank of the weight, light to dark blue. Drag to pan, right-click (or Ctrl + drag) to rotate and tilt, scroll to zoom; hover a column to see its weight and its `WEIGHT` string. Best to show where the risk concentrates; use the 2D map to read values.
+
+### `report.html`: multi-city report (optional)
+
+![Multi-city report](docs/images/report.jpg)
+
+- **Overview**: per city, grid points, real areas (km²) of the city, of the excluded parks and of the excluded water, grid points with a weight > 0 and their share;
+- bar charts of the grid points and of the grid points with a weight;
+- **Grid points hit per feature**: how widely each code is spread in each city (e.g. TRA everywhere, AIR on a few cells);
+- **20 grid points with the highest weight** per city, with their coordinates, to paste into a map.
+
+### CSV files
+
+- `<City>.csv` and `<City>_weighted.csv` keep the R format: `"", lon, lat, WEIGHT, PROFILE`. In `_weighted.csv`, `WEIGHT` reads `1_EDU_0.012_REL_0.0031`: the base weight `1`, then one `_<code>_<weight>` pair per code that hits the point (rounded as R does: the smallest weight of a code keeps 2 significant digits).
+- `<City>_weighted_wide.csv` holds the same information as numbers: `lon, lat, PROFILE`, one `W_<code>` column per code, and `W_TOTAL`. Use it for any analysis (filter, sort, pivot in Excel).
+- `<City>_feature_summary.csv`: the table of the diagnostics panel.
+
+### Streamlit app (`app.py`)
+
+A local web page to explore the weighted maps already computed, **without recomputing anything** (it only reads `output_dir`). Start it with `streamlit run app.py`; it opens at `http://localhost:8501`.
+
+![Streamlit app, all codes](docs/images/app_default.jpg)
+
+- **sidebar**: the city (among those with a weighted map in `output_dir`), then for each code a checkbox (use it or not) and a slider (its weight, 0 to 5, starting at the weight of `features.csv`);
+- **score**: for every grid point, `Σ W_<code> × new weight / original weight` over the active codes, recomputed at each change;
+- **counters**: grid points, grid points with a score > 0, active codes;
+- **map**: cells coloured by score (quantile classes, legend on the right), hover for the value;
+- **tables**: the 25 grid points with the highest score with the detail per code, and the number of grid points hit per code;
+- **Download the grid (CSV)**: the grid with the score, as currently set.
+
+Typical use: test a weighting scenario without editing `features.csv` or rerunning `main.py`. Below, only EDU and REL are kept: 636 Manhattan grid points out of 1,236 have a score, and the top grid points are now driven by schools.
+
+![Streamlit app, EDU and REL only](docs/images/app_edu_rel.jpg)
 
 ---
 
