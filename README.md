@@ -119,6 +119,8 @@ The screenshots below come from the Paris, Manhattan and Palma runs. All interac
 - **title box** (top left): city, number of grid points, grid step;
 - **legend** (bottom left or bottom right): what each colour means.
 
+If the background map is blank while the data layers show, the tile requests are being blocked: check the browser's privacy settings (e.g. Brave Shields: click the lion icon in the address bar and turn Shields off for the page) or the company proxy, or open the file in another browser (Edge, Chrome). The data do not depend on the background map.
+
 ### Grid: what one point means
 
 Each grid point stands for a square cell of `step_m` × `step_m` (200 m × 200 m by default) centred on it. A point exists only if its centre is inside the city boundary and outside the excluded parks and water. The number of points × 0.04 km² is roughly the "modelled" area of the city.
