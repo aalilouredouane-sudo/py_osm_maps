@@ -99,7 +99,7 @@ The run stops with an explicit error when: `cities` is empty; a city is not in `
    Each output is explained, with a screenshot, in [How to read the outputs](#how-to-read-the-outputs).
 5. **Optional Streamlit app**: `pip install streamlit streamlit-folium`, then `streamlit run app.py`. Pick a city, switch codes on/off and change their weights; the map and the top grid points update (see [Streamlit app](#streamlit-app-apppy)).
 6. **Check the results**:
-   - parity with R on Palma: 3,453 common grid points out of 3,464 (Python) / 3,458 (R), Jaccard 0.995; the differences come from OSM edits since the R run;
+   - parity with R on Palma: 3,453 common grid points out of 3,464 (Python) / 3,458 (R), Jaccard 0.995; the differences come from OSM edits since the R run (validation status and known limits: [Limitations](#limitations-and-points-to-keep-in-mind));
    - open `_diagnostics.html`: a high share of dropped objects is expected (the query covers the whole bbox, e.g. New Jersey and Brooklyn for Manhattan);
    - large rivers mapped as `natural=water` appear in the park layer (as in R, `natural=water` is in the park list): they are excluded from the grid anyway.
 7. **Run the tests**: from `py_osm_maps/`, `python -m unittest discover tests -v`. They are offline (Overpass is replaced by a synthetic city) and check:
@@ -224,6 +224,48 @@ Typical use: test a weighting scenario without editing `features.csv` or rerunni
 
 ---
 
+## Limitations and points to keep in mind
+
+### Validation status
+
+| What | How | Result |
+|---|---|---|
+| Base map | Python grid against the R grid of Palma (`inputs/r_true_maps/Palma.csv`) | 3,453 common grid points out of 3,464 (Python) / 3,458 (R), Jaccard 0.995 |
+| Weighted map | Python run on the grid of an R weighted map of Geneva (`tc/inputs/che/areas/area2.csv`, April 2026), same feature table | every code sums to 1 on both sides; the grid points hit by R are almost all hit by Python (e.g. EDU 96 in common, R 107 / Python 105; REL 46, R 47 / Python 48); values differ |
+| Unit tests | 15 offline tests (`tests/`) | pass |
+
+Not proven: exact equality of the weighted values. The R map and the Python run use OSM data 8 months apart, and since the weight of a code is shared among all its objects, one new object changes every value of that code. A final check needs R and Python run on the same frozen OSM data. PCP on Geneva (R 11 / Python 22 grid points hit) is probably explained by the data but is not confirmed.
+
+### Inherited from the R code (kept to stay comparable)
+
+1. **Mercator areas**: the 40,000 m² zone threshold is measured in EPSG:3857, so it is about 17,000 m² of real area in Paris (×1/cos²(latitude)). `area_mode="true"` measures real areas.
+2. **`natural=water` is in the park list**: large water bodies are excluded from the grid, but drawn as parks.
+3. **Inconsistent merge of polygons**: ways and relations are merged into one union only when a code has both. Then, adjacent buildings become one object whose weight goes to one grid point; otherwise overlapping duplicates count twice.
+4. **Grid bbox from the raw boundary**, before the city fix: if a fix enlarges the city (London), the added part has no grid points.
+5. **Distance filter on the centroid**: a large object whose centroid is further than √2 × step from the grid is dropped, even if it touches the city.
+6. **Coastline fixes of San Francisco and Miami not ported** (hard-coded coordinates in R): the raw boundary is used, with a warning.
+
+### Deliberate differences with the R code
+
+7. **Line vertices are not objects**. In R, `osmdata`'s `osm_points` also holds every vertex of the returned ways: vertices of polygons were dropped (within 1 m of a polygon), but vertices of lines (bridges, platforms...) were kept and each counted as one object, so a bridge drawn with 40 vertices weighed 40 times. On a small part of Geneva, `osmdata` returned 893 points, only 31 of them actual tagged nodes. Python keeps only tagged nodes; TRA is the most affected code (Geneva: R 211 grid points hit, Python 115). Lines themselves are ignored in both versions.
+8. **Nearest grid point searched in metres** (local projection), not in raw degrees.
+9. **Relations are also filtered by distance** (R let a distant relation give its weight to a grid point on the edge).
+
+### State of the R code
+
+The R weighted workflow does not run as it is: `OSM_weighted_main.r` sources an `R/` folder that is not in the repository, and `get_polygon_multipolygon` calls `geos_union` without loading the `geos` package.
+
+### Points to keep in mind for future developments
+
+- **Overpass is the main risk**: public servers are often saturated (HTTP 502/504, "runtime error"). Retries, endpoint rotation and the disk cache handle short outages; for lasting ones, a local OSM extract (Geofabrik + pyosmium) would remove the dependency.
+- **Switch to real areas** (`area_mode="true"`) once matching R is no longer needed: grids will change, more at high latitudes.
+- **Decide how lines count** (bridges, platforms, power lines): ignored today; they could count as one object each, e.g. at their midpoint with a weight based on length.
+- **Make the polygon merge consistent** (always or never), to avoid double counts.
+- **Basemaps**: CARTO raster tiles now require an API key; OpenStreetMap and Esri do not.
+- **Adding a city**: one row in `inputs/cities.csv` (`ID` = OSM relation of the boundary), plus a boundary fix in `osm_maps/city_fixes.py` if the boundary includes sea, a park or another area to remove.
+
+---
+
 ## Code description
 
 ### `main.py`
@@ -254,7 +296,7 @@ Registry of boundary fixes, applied after the bbox is computed (as `clearsea()` 
 ### `osm_maps/weighted_map.py`
 For each code: Overpass query on its tags → `remove_distant_features` (nearest grid point further than √2 × step) → `merge_polygons` (relations exploded; union with ways when both exist, as `get_polygon_multipolygon`) → `points_outside_polygons` (points within 1 m of a polygon dropped) → average polygon area (1 if none) → for PCP, `commercial_centers`: retail areas summed per cell of the full grid, then over every 2×2-cell (3×3-point) window; objects in a window above `pcp_area_min_m2` are kept (vectorised replacement of the parallel R loop) → `allocate_feature_weights`: each polygon gives its nearest grid point `area / total area × Weight`, each point `average area / total area × Weight`, so the weights of a code sum to its `Weight` over the city. The `WEIGHT` string gets `_<code>_<value>`, rounded as `format(x, digits=2)` in R. `WeightedMap.summary()` gives the per-code table.
 
-Deliberate differences with R: nearest-neighbour search in metres instead of raw degrees; relations are also filtered by distance.
+Deliberate differences with R: nearest-neighbour search in metres instead of raw degrees; relations are also filtered by distance; only tagged nodes are points (see [Limitations](#limitations-and-points-to-keep-in-mind)).
 
 ### `osm_maps/viz.py`
 `plot_base_map_png` (framed on the parts of the city that hold the grid, so a remote island does not squash the map), `base_map_html`, `weighted_map_html`, `diagnostics_html`, `compare_grids` / `parity_html` (points matched within 1 m). Interactive maps use folium (Leaflet) with an OpenStreetMap basemap, as `leaflet::addTiles()` in R, and a light grey alternative.

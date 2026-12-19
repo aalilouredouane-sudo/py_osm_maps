@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import LineString, Point, box
 
-from osm_maps import base_map, overpass, viz, weighted_map
+from osm_maps import base_map, overpass, viz
 from osm_maps.base_map import build_base_map, load_base_map, read_grid_csv, save_base_map, write_grid_csv
 from osm_maps.geometry import (
     dissolve_zones,

@@ -11,7 +11,11 @@ For each feature code (ABO, AIR, EDU, PCP...):
 Deliberate differences with the R code:
 - the nearest-neighbour search is done in metres (local projection), not in raw degrees;
 - multipolygons (relations) are also filtered by distance (R only filtered points and simple
-  polygons, so a distant relation could give its weight to a grid point on the edge).
+  polygons, so a distant relation could give its weight to a grid point on the edge);
+- only tagged nodes are points. In R, osmdata's osm_points also holds every vertex of the
+  returned ways; vertices of polygons were removed (within 1 m of a polygon) but vertices of
+  lines (bridges, platforms...) were kept and each counted as one object. Lines themselves are
+  ignored in both versions. Checked on Geneva: R hit 211 grid points for TRA, Python 115.
 """
 
 from __future__ import annotations
